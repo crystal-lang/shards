@@ -103,6 +103,14 @@ module Shards
       deps = apply_overrides(deps)
 
       prefetch_local_caches(deps)
+      @search_results.clear
+      @root_ref_versions.clear
+      deps.each do |dep|
+        next unless dep.requirement.is_a?(Ref)
+        check_single_resolver_by_name(dep.resolver)
+        versions = @root_ref_versions[dep.name] ||= [] of Version
+        versions.concat(dep.resolver.versions_for(dep.requirement))
+      end
 
       base = Molinillo::DependencyGraph(Dependency, Dependency).new
       if locks = @locks
@@ -174,6 +182,7 @@ module Shards
 
     @search_results = Hash({String, Requirement}, Array(Spec)).new
     @specs = Hash({String, Version}, Spec).new
+    @root_ref_versions = Hash(String, Array(Version)).new
 
     def search_for(dependency : R) : Array(S)
       Log.with_context do
@@ -246,6 +255,14 @@ module Shards
       check_single_resolver_by_name resolver
 
       matching = resolver.versions_for(dependency.requirement)
+
+      # Root refs remain required during backtracking. Include their concrete versions
+      # in range searches so Molinillo can intersect the same candidates.
+      unless dependency.requirement.is_a?(Ref)
+        if versions = @root_ref_versions[dependency.name]?
+          matching.concat(versions.select { |version| dependency.matches?(version) })
+        end
+      end
 
       if (locks = @locks) &&
          (locked = locks.find { |dep| dep.name == dependency.name }) &&
