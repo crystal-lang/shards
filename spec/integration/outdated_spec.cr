@@ -20,6 +20,15 @@ describe "outdated" do
     end
   end
 
+  it "prints the header before the outdated dependencies" do
+    with_shard({dependencies: {orm: "*"}}, {orm: "0.3.1"}) do
+      run "shards install"
+
+      stdout = run "shards outdated --no-color"
+      stdout.should contain("W: Outdated dependencies:\n  * orm (installed: 0.3.1, available: 0.5.0)")
+    end
+  end
+
   it "no releases" do
     commit = git_commits("missing").first
     with_shard({dependencies: {missing: "*"}}, {missing: "0.1.0+git.commit.#{commit}"}) do
