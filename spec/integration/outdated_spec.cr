@@ -312,7 +312,7 @@ describe "outdated" do
         run "shards install"
 
         stdout, stderr = run_streams("shards outdated --format=json")
-        JSON.parse(stdout)["outdated"].as_a.should be_empty
+        JSON.parse(stdout).as_a.should be_empty
         stderr.should_not contain("outdated")
       end
     end
@@ -322,7 +322,7 @@ describe "outdated" do
         run "shards install"
 
         stdout, _stderr = run_streams("shards outdated --format=json")
-        entry = JSON.parse(stdout)["outdated"].as_a.first
+        entry = JSON.parse(stdout).as_a.first
         entry["name"].as_s.should eq("orm")
         entry["installed"].as_s.should eq("0.3.1")
         entry["available"].as_s.should eq("0.5.0")
@@ -335,22 +335,23 @@ describe "outdated" do
         run "shards install"
 
         stdout, _stderr = run_streams("shards outdated --format=json")
-        entry = JSON.parse(stdout)["outdated"].as_a.first
+        entry = JSON.parse(stdout).as_a.first
         entry["name"].as_s.should eq("orm")
         entry["available"].as_s.should eq("0.3.2")
         entry["latest"].as_s.should eq("0.5.0")
       end
     end
 
-    it "supports --json shorthand and --format json" do
+    it "supports --format json and explicit --format=text" do
       with_shard({dependencies: {orm: "*"}}, {orm: "0.3.1"}) do
         run "shards install"
 
-        stdout, _stderr = run_streams("shards outdated --json")
-        JSON.parse(stdout)["outdated"].as_a.first["name"].as_s.should eq("orm")
-
         stdout, _stderr = run_streams("shards outdated --format json")
-        JSON.parse(stdout)["outdated"].as_a.first["name"].as_s.should eq("orm")
+        JSON.parse(stdout).as_a.first["name"].as_s.should eq("orm")
+
+        stdout, _stderr = run_streams("shards outdated --format=text")
+        stdout.should_not contain("Outdated dependencies:")
+        stdout.should contain("orm (installed: 0.3.1, available: 0.5.0)")
       end
     end
 
@@ -359,7 +360,7 @@ describe "outdated" do
         run "shards install"
 
         stdout, _stderr = run_streams("shards outdated --pre --format=json")
-        JSON.parse(stdout)["outdated"].as_a.first["available"].as_s.should eq("0.4.0.a")
+        JSON.parse(stdout).as_a.first["available"].as_s.should eq("0.4.0.a")
       end
     end
 
@@ -371,7 +372,7 @@ describe "outdated" do
         create_shard "bumped", "0.2.0"
 
         stdout, _stderr = run_streams("shards outdated --format=json")
-        entry = JSON.parse(stdout)["outdated"].as_a.first
+        entry = JSON.parse(stdout).as_a.first
         entry["installed"].as_s.should eq("0.1.0 at #{rel_path(:bumped)}")
         entry["available"].as_s.should eq("0.2.0 at #{rel_path(:bumped)}")
       end
@@ -383,7 +384,7 @@ describe "outdated" do
         run "shards install"
 
         stdout, _stderr = run_streams("shards outdated --format=json")
-        entry = JSON.parse(stdout)["outdated"].as_a.first
+        entry = JSON.parse(stdout).as_a.first
         entry.as_h.has_key?("available").should be_false
         entry["latest"].as_s.should eq("0.2.0")
       end
@@ -393,7 +394,7 @@ describe "outdated" do
       with_shard({dependencies: {web: "*"}}) do
         ex = expect_raises(FailedCommand) { run "shards outdated --format=yaml" }
         ex.stdout.should eq("")
-        ex.stderr.should contain("Invalid format 'yaml': expected 'json'")
+        ex.stderr.should contain("Invalid format 'yaml': expected 'text' or 'json'")
       end
     end
 
@@ -401,7 +402,7 @@ describe "outdated" do
       with_shard({dependencies: {web: "*"}}) do
         ex = expect_raises(FailedCommand) { run "shards outdated --format" }
         ex.stdout.should eq("")
-        ex.stderr.should contain("Missing value for --format: expected 'json'")
+        ex.stderr.should contain("Missing value for --format")
       end
     end
   end

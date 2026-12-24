@@ -157,19 +157,19 @@ command.
 The \fI\-\-without\-development\fP and \fI\-\-jobs\fP options behave the same as for \fBinstall\fP.
 .RE
 .sp
-\fBoutdated\fP [\-\-pre] [\-\-format=json|\-\-json] [\-\-without\-development] [\-\-jobs=N]
+\fBoutdated\fP [\-\-pre] [\-\-format=text|json] [\-\-without\-development] [\-\-jobs=N]
 .RS 4
 Lists dependencies that are outdated.
 .sp
 When \fI\-\-pre\fP is specified, pre\-release versions are also considered.
 .sp
-When \fI\-\-format=json\fP (or \fI\-\-json\fP) is specified, machine\-readable JSON is
+When \fI\-\-format=json\fP is specified, machine\-readable JSON is
 written to standard output instead of human\-readable text:
 .sp
 .if n .RS 4
 .nf
 .fam C
-{"outdated":[{"name":"orm","installed":"0.3.1","available":"0.3.2","latest":"0.5.0"}]}
+[{"name":"orm","installed":"0.3.1","available":"0.3.2","latest":"0.5.0"}]
 .fam
 .fi
 .if n .RE
@@ -180,7 +180,7 @@ representation as the text output (for example \f(CR0.1.0 at <path>\fP for a pat
 dependency or \f(CR0.1.0 at <sha>\fP for a git commit). The \fIavailable\fP field is
 omitted when it equals \fIinstalled\fP, and \fIlatest\fP is omitted unless newer
 than \fIavailable\fP. When no dependency is outdated, the output is
-\f(CR{"outdated":[]}\fP. Log and diagnostic messages remain on standard error, so
+\f(CR[]\fP. Log and diagnostic messages remain on standard error, so
 standard output contains only JSON. The space\-separated form
 \f(CR\-\-format json\fP is accepted as well.
 .sp
