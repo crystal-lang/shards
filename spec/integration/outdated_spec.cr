@@ -1,4 +1,5 @@
 require "./spec_helper"
+require "json"
 
 describe "outdated" do
   it "up to date" do
@@ -78,7 +79,7 @@ describe "outdated" do
 
     with_shard({dependencies: {awesome: {git: git_url(:forked_awesome)}}}) do
       ex = expect_raises(FailedCommand) { run "shards outdated --no-color" }
-      ex.stdout.should contain("Outdated shard.lock (awesome source changed)")
+      ex.stderr.should contain("Outdated shard.lock (awesome source changed)")
     end
   end
 
@@ -89,7 +90,7 @@ describe "outdated" do
 
     with_shard({dependencies: {awesome: "0.2.0"}}) do
       ex = expect_raises(FailedCommand) { run "shards outdated --no-color" }
-      ex.stdout.should contain("Outdated shard.lock (awesome requirements changed)")
+      ex.stderr.should contain("Outdated shard.lock (awesome requirements changed)")
     end
   end
 
@@ -104,7 +105,7 @@ describe "outdated" do
 
     with_shard(metadata, nil, override) do
       ex = expect_raises(FailedCommand) { run "shards outdated --no-color" }
-      ex.stdout.should contain("Outdated shard.lock (awesome requirements changed)")
+      ex.stderr.should contain("Outdated shard.lock (awesome requirements changed)")
     end
   end
 
@@ -301,6 +302,107 @@ describe "outdated" do
         stdout = run "shards outdated --no-color"
         stdout.should contain("W: Outdated dependencies:")
         stdout.should contain("  * branched (installed: 0.1.0 at #{branch_head[0..6]}, latest: 0.2.0)")
+      end
+    end
+  end
+
+  describe "JSON output" do
+    it "up to date" do
+      with_shard({dependencies: {web: "*"}}) do
+        run "shards install"
+
+        stdout, stderr = run_streams("shards outdated --format=json")
+        JSON.parse(stdout).as_a.should be_empty
+        stderr.should_not contain("outdated")
+      end
+    end
+
+    it "not latest version" do
+      with_shard({dependencies: {orm: "*"}}, {orm: "0.3.1"}) do
+        run "shards install"
+
+        stdout, _stderr = run_streams("shards outdated --format=json")
+        entry = JSON.parse(stdout).as_a.first
+        entry["name"].as_s.should eq("orm")
+        entry["installed"].as_s.should eq("0.3.1")
+        entry["available"].as_s.should eq("0.5.0")
+        entry.as_h.has_key?("latest").should be_false
+      end
+    end
+
+    it "available version matching pessimistic operator" do
+      with_shard({dependencies: {orm: "~> 0.3.0"}}, {orm: "0.3.1"}) do
+        run "shards install"
+
+        stdout, _stderr = run_streams("shards outdated --format=json")
+        entry = JSON.parse(stdout).as_a.first
+        entry["name"].as_s.should eq("orm")
+        entry["available"].as_s.should eq("0.3.2")
+        entry["latest"].as_s.should eq("0.5.0")
+      end
+    end
+
+    it "supports --format json and explicit --format=text" do
+      with_shard({dependencies: {orm: "*"}}, {orm: "0.3.1"}) do
+        run "shards install"
+
+        stdout, _stderr = run_streams("shards outdated --format json")
+        JSON.parse(stdout).as_a.first["name"].as_s.should eq("orm")
+
+        stdout, _stderr = run_streams("shards outdated --format=text")
+        stdout.should_not contain("Outdated dependencies:")
+        stdout.should contain("orm (installed: 0.3.1, available: 0.5.0)")
+      end
+    end
+
+    it "reports prereleases when asked" do
+      with_shard({dependencies: {preview: "*"}}, {preview: "0.2.0"}) do
+        run "shards install"
+
+        stdout, _stderr = run_streams("shards outdated --pre --format=json")
+        JSON.parse(stdout).as_a.first["available"].as_s.should eq("0.4.0.a")
+      end
+    end
+
+    it "not latest version with path dependency" do
+      create_path_repository "bumped", "0.1.0"
+
+      with_shard({dependencies: {bumped: {path: rel_path(:bumped)}}}) do
+        run "shards install"
+        create_shard "bumped", "0.2.0"
+
+        stdout, _stderr = run_streams("shards outdated --format=json")
+        entry = JSON.parse(stdout).as_a.first
+        entry["installed"].as_s.should eq("0.1.0 at #{rel_path(:bumped)}")
+        entry["available"].as_s.should eq("0.2.0 at #{rel_path(:bumped)}")
+      end
+    end
+
+    it "branch head with only latest" do
+      branch_head = git_commits("branched", "feature").first
+      with_shard({dependencies: {branched: {git: git_url("branched"), branch: "feature"}}}, {branched: "0.1.0+git.commit.#{branch_head}"}) do
+        run "shards install"
+
+        stdout, _stderr = run_streams("shards outdated --format=json")
+        entry = JSON.parse(stdout).as_a.first
+        entry.as_h.has_key?("available").should be_false
+        entry["latest"].as_s.should eq("0.2.0")
+      end
+    end
+
+    it "fails with unknown format" do
+      with_shard({dependencies: {web: "*"}}) do
+        ex = expect_raises(FailedCommand) { run "shards outdated --format=yaml" }
+        ex.stdout.should eq("")
+        ex.stderr.should contain("Invalid format 'yaml': expected 'text' or 'json'")
+      end
+    end
+
+    it "fails with missing format value" do
+      with_shard({dependencies: {web: "*"}}) do
+        ex = expect_raises(FailedCommand) { run "shards outdated --format" }
+        ex.stdout.should eq("")
+        ex.stderr.should contain("Missing value for --format")
       end
     end
   end

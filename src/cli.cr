@@ -27,7 +27,7 @@ module Shards
           install                              - Install dependencies, creating or using the `shard.lock` file.
           list [--tree]                        - List installed dependencies.
           lock [--print] [--update] [<shards>...] - Lock dependencies in `shard.lock` but doesn't install them.
-          outdated [--pre]                     - List dependencies that are outdated.
+          outdated [--pre] [--format=text|json] - List dependencies that are outdated.
           prune                                - Remove unused dependencies from `lib` folder.
           run [<target>] [<options>]           - Build and run specified target
           update [<shards>...]                 - Update dependencies and `shard.lock`.
@@ -104,9 +104,11 @@ module Shards
               update: args.includes?("--update")
             )
           when "outdated"
+            prereleases, format = parse_outdated_args(args[1..-1])
             Commands::Outdated.run(
               path,
-              prereleases: args.includes?("--pre")
+              prereleases: prereleases,
+              format: format
             )
           when "prune"
             Commands::Prune.run(path)
@@ -149,6 +151,34 @@ module Shards
       command: process_name,
       args: args[1..],
     )
+  end
+
+  def self.parse_outdated_args(args)
+    prereleases = false
+    format = Commands::Outdated::Format::Text
+
+    OptionParser.parse(args) do |opts|
+      opts.on("--pre", "Consider pre-release versions.") { prereleases = true }
+      opts.on("--format=FORMAT", "Output format: 'text' or 'json'.") do |value|
+        format = Commands::Outdated::Format.parse(value)
+      end
+
+      opts.invalid_option do |option|
+        raise Error.new("Invalid option: #{option}")
+      end
+
+      opts.missing_option do |option|
+        raise Error.new("Missing value for #{option}")
+      end
+
+      opts.unknown_args do |unknown_args, _|
+        unless unknown_args.empty?
+          raise Error.new("Invalid option: #{unknown_args.first}")
+        end
+      end
+    end
+
+    {prereleases, format}
   end
 
   def self.parse_args(args)

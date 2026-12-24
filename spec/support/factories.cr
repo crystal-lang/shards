@@ -353,6 +353,11 @@ def tmp_path
 end
 
 def run(command, *, env = nil, clear_env = false, input = Process::Redirect::Close)
+  output, error = run_streams(command, env: env, clear_env: clear_env, input: input)
+  output + error
+end
+
+def run_streams(command, *, env = nil, clear_env = false, input = Process::Redirect::Close)
   cmd_env = {
     "CRYSTAL_PATH" => Shards::Specs.crystal_path,
   }
@@ -362,13 +367,13 @@ def run(command, *, env = nil, clear_env = false, input = Process::Redirect::Clo
   cmd_env.merge!(env) if env
   output, error = IO::Memory.new, IO::Memory.new
 
-  status = Process.run(command, shell: true, env: cmd_env, input: input, output: output, error: error || Process::Redirect::Close)
+  status = Process.run(command, shell: true, env: cmd_env, input: input, output: output, error: error)
 
   output = output.to_s.gsub("\r\n", "\n")
   error = error.to_s.gsub("\r\n", "\n")
 
   if status.success?
-    output + error
+    {output, error}
   else
     raise FailedCommand.new("command failed: #{command}", output, error)
   end

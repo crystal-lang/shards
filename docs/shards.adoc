@@ -96,10 +96,27 @@ command.
 +
 The _--without-development_ and _--jobs_ options behave the same as for *install*.
 
-*outdated* [--pre] [--without-development] [--jobs=N]::
+*outdated* [--pre] [--format=text|json] [--without-development] [--jobs=N]::
 Lists dependencies that are outdated.
 +
 When _--pre_ is specified, pre-release versions are also considered.
++
+When _--format=json_ is specified, machine-readable JSON is
+written to standard output instead of human-readable text:
++
+----
+[{"name":"orm","installed":"0.3.1","available":"0.3.2","latest":"0.5.0"}]
+----
++
+Each entry reports the dependency _name_, the _installed_ version and, when
+applicable, the _available_ and _latest_ versions, using the same version
+representation as the text output (for example `0.1.0 at <path>` for a path
+dependency or `0.1.0 at <sha>` for a git commit). The _available_ field is
+omitted when it equals _installed_, and _latest_ is omitted unless newer
+than _available_. When no dependency is outdated, the output is
+`[]`. Log and diagnostic messages remain on standard error, so
+standard output contains only JSON. The space-separated form
+`--format json` is accepted as well.
 +
 The _--without-development_ and _--jobs_ options behave the same as for *install*.
 

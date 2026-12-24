@@ -52,8 +52,8 @@ describe "install" do
   it "fails when spec is missing" do
     Dir.cd(application_path) do
       ex = expect_raises(FailedCommand) { run "shards install --no-color" }
-      ex.stdout.should contain("Missing #{Shards::SPEC_FILENAME}")
-      ex.stdout.should contain("Please run 'shards init'")
+      ex.stderr.should contain("Missing #{Shards::SPEC_FILENAME}")
+      ex.stderr.should contain("Please run 'shards init'")
     end
   end
 
@@ -409,8 +409,8 @@ describe "install" do
           assert_locked "awesome", "0.1.0", source: {git: git_url(:awesome)}
 
           ex = expect_raises(FailedCommand) { run "shards install --#{flag} --no-color" }
-          ex.stdout.should contain("Outdated shard.lock (awesome source changed)")
-          ex.stderr.should be_empty
+          ex.stderr.should contain("Outdated shard.lock (awesome source changed)")
+          ex.stdout.should be_empty
         end
       end
 
@@ -419,8 +419,8 @@ describe "install" do
 
         with_shard(metadata) do
           ex = expect_raises(FailedCommand) { run "shards install --#{flag} --no-color" }
-          ex.stdout.should contain("Missing shard.lock")
-          ex.stderr.should be_empty
+          ex.stderr.should contain("Missing shard.lock")
+          ex.stdout.should be_empty
         end
       end
 
@@ -432,9 +432,9 @@ describe "install" do
           assert_locked "awesome", "0.1.0.git.commit.1234567890", source: {git: git_url(:awesome)}
 
           ex = expect_raises(FailedCommand) { run "shards install --#{flag} --no-color" }
-          ex.stdout.should contain("Locked version 0.1.0.git.commit.1234567890 for awesome was not found in git: #{git_url(:awesome)}")
-          ex.stdout.should contain("Please run `shards update`")
-          ex.stderr.should be_empty
+          ex.stderr.should contain("Locked version 0.1.0.git.commit.1234567890 for awesome was not found in git: #{git_url(:awesome)}")
+          ex.stderr.should contain("Please run `shards update`")
+          ex.stdout.should be_empty
         end
       end
 
@@ -449,9 +449,9 @@ describe "install" do
           assert_locked "awesome", "0.3.0", source: {git: git_url(:awesome)}
 
           ex = expect_raises(FailedCommand) { run "shards install --#{flag} --no-color" }
-          ex.stdout.should contain("Locked version 0.3.0 for awesome was not found in git: #{git_url(:forked_awesome)} (locked source is git: #{git_url(:awesome)})")
-          ex.stdout.should contain("Please run `shards update`")
-          ex.stderr.should be_empty
+          ex.stderr.should contain("Locked version 0.3.0 for awesome was not found in git: #{git_url(:forked_awesome)} (locked source is git: #{git_url(:awesome)})")
+          ex.stderr.should contain("Please run `shards update`")
+          ex.stdout.should be_empty
         end
       end
 
@@ -461,8 +461,8 @@ describe "install" do
 
         with_shard(metadata, lock) do
           ex = expect_raises(FailedCommand) { run "shards install --no-color --#{flag}" }
-          ex.stdout.should contain("Outdated shard.lock")
-          ex.stderr.should be_empty
+          ex.stderr.should contain("Outdated shard.lock")
+          ex.stdout.should be_empty
           refute_installed "web"
         end
       end
@@ -473,7 +473,7 @@ describe "install" do
 
         with_shard(metadata, lock) do
           ex = expect_raises(FailedCommand) { run "shards install --no-color --#{flag}" }
-          ex.stdout.should contain("Outdated shard.lock")
+          ex.stderr.should contain("Outdated shard.lock")
           refute_installed "inprogress"
         end
       end
@@ -489,8 +489,8 @@ describe "install" do
 
         with_shard(metadata, lock) do
           ex = expect_raises(FailedCommand) { run "shards install --#{flag} --no-color" }
-          ex.stdout.should contain("Outdated shard.lock")
-          ex.stderr.should be_empty
+          ex.stderr.should contain("Outdated shard.lock")
+          ex.stdout.should be_empty
         end
       end
 
@@ -536,8 +536,8 @@ describe "install" do
 
         with_shard(metadata, lock, override) do
           ex = expect_raises(FailedCommand) { run "shards install --no-color --#{flag}" }
-          ex.stdout.should contain("Outdated shard.lock")
-          ex.stderr.should be_empty
+          ex.stderr.should contain("Outdated shard.lock")
+          ex.stdout.should be_empty
           refute_installed "awesome"
         end
       end
@@ -553,8 +553,8 @@ describe "install" do
 
         with_shard(metadata, lock, override) do
           ex = expect_raises(FailedCommand) { run "shards install --no-color --#{flag}" }
-          ex.stdout.should contain("Outdated shard.lock")
-          ex.stderr.should be_empty
+          ex.stderr.should contain("Outdated shard.lock")
+          ex.stdout.should be_empty
           refute_installed "awesome"
         end
       end
@@ -685,8 +685,8 @@ describe "install" do
   it "prints details and removes dependency when postinstall script fails" do
     with_shard({dependencies: {fails: "*"}}) do
       ex = expect_raises(FailedCommand) { run "shards install --no-color" }
-      ex.stdout.should contain("E: Failed postinstall of fails on make:\n")
-      ex.stdout.should contain({% if flag?(:win32) %}"error message\n"{% else %}"test -n ''\n"{% end %})
+      ex.stderr.should contain("E: Failed postinstall of fails on make:\n")
+      ex.stderr.should contain({% if flag?(:win32) %}"error message\n"{% else %}"test -n ''\n"{% end %})
       Dir.exists?(install_path("fails")).should be_false
     end
   end
@@ -720,7 +720,7 @@ describe "install" do
 
     with_shard({dependencies: {a: "*"}}) do
       ex = expect_raises(FailedCommand) { run "shards install --no-color" }
-      ex.stdout.should contain("There is a circular dependency between a and b")
+      ex.stderr.should contain("There is a circular dependency between a and b")
     end
   end
 
@@ -732,7 +732,7 @@ describe "install" do
     }
     with_shard(metadata) do
       ex = expect_raises(FailedCommand) { run "shards install --no-color" }
-      ex.stdout.should contain("Error shard name (mock) doesn't match dependency name (typo)")
+      ex.stderr.should contain("Error shard name (mock) doesn't match dependency name (typo)")
     end
   end
 
@@ -794,7 +794,7 @@ describe "install" do
     }
     with_shard(metadata) do
       ex = expect_raises(FailedCommand) { run "shards install --no-color" }
-      ex.stdout.should contain("Error shard name (old_name) doesn't match dependency name (new_name)")
+      ex.stderr.should contain("Error shard name (old_name) doesn't match dependency name (new_name)")
     end
   end
 
@@ -806,7 +806,7 @@ describe "install" do
     }
     with_shard(metadata) do
       ex = expect_raises(FailedCommand) { run "shards install --no-color" }
-      ex.stdout.should contain("Error shard name (new_name) doesn't match dependency name (old_name)")
+      ex.stderr.should contain("Error shard name (new_name) doesn't match dependency name (old_name)")
     end
   end
 
@@ -849,7 +849,7 @@ describe "install" do
     }
     with_shard(metadata) do
       ex = expect_raises(FailedCommand) { run "shards install --no-color" }
-      ex.stdout.should contain <<-ERROR
+      ex.stderr.should contain <<-ERROR
         E: Could not find executable "nonexistent" for "executable_missing"
         ERROR
     end
@@ -897,7 +897,7 @@ describe "install" do
 
     with_shard(metadata) do
       ex = expect_raises(FailedCommand) { run "shards install --no-color" }
-      ex.stdout.should contain <<-ERROR
+      ex.stderr.should contain <<-ERROR
         E: Unable to satisfy the following requirements:
 
         - `d (>= 0.2.0)` required by `shard.yml`
@@ -929,7 +929,7 @@ describe "install" do
       metadata = {dependencies: {reallynoshardyml: {path: rel_path("reallynoshardyml")}}}
       with_shard(metadata) do
         ex = expect_raises(FailedCommand) { run "shards install --no-color -v" }
-        ex.stdout.should contain(%(E: Missing "shard.yml" for "reallynoshardyml" at #{File.expand_path(rel_path("reallynoshardyml")).inspect}))
+        ex.stderr.should contain(%(E: Missing "shard.yml" for "reallynoshardyml" at #{File.expand_path(rel_path("reallynoshardyml")).inspect}))
       end
     end
   end
@@ -938,7 +938,7 @@ describe "install" do
     metadata = {dependencies: {nonexistent: {path: "~/nonexistent-path"}}}
     with_shard(metadata) do
       ex = expect_raises(FailedCommand) { run "shards install --no-color -v" }
-      ex.stdout.should contain(%(E: Failed no such path: #{Path.home.join("nonexistent-path")}))
+      ex.stderr.should contain(%(E: Failed no such path: #{Path.home.join("nonexistent-path")}))
     end
   end
 
@@ -955,7 +955,7 @@ describe "install" do
     metadata = {dependencies: {web: {git: git_url(:web), branch: "foo"}}}
     with_shard(metadata) do
       ex = expect_raises(FailedCommand) { run "shards install --no-color" }
-      ex.stdout.should contain(%(E: Could not find branch foo for shard "web" in the repository #{git_url(:web)}))
+      ex.stderr.should contain(%(E: Could not find branch foo for shard "web" in the repository #{git_url(:web)}))
     end
   end
 
@@ -963,7 +963,7 @@ describe "install" do
     metadata = {dependencies: {web: {git: git_url(:web), tag: "foo"}}}
     with_shard(metadata) do
       ex = expect_raises(FailedCommand) { run "shards install --no-color" }
-      ex.stdout.should contain(%(E: Could not find tag foo for shard "web" in the repository #{git_url(:web)}))
+      ex.stderr.should contain(%(E: Could not find tag foo for shard "web" in the repository #{git_url(:web)}))
     end
   end
 
@@ -971,7 +971,7 @@ describe "install" do
     metadata = {dependencies: {web: {git: git_url(:web), commit: "f8f67cc67d6bd3479811825a49a16260a8c767a3"}}}
     with_shard(metadata) do
       ex = expect_raises(FailedCommand) { run "shards install --no-color" }
-      ex.stdout.should contain(%(E: Could not find commit f8f67cc67d6bd3479811825a49a16260a8c767a3 for shard "web" in the repository #{git_url(:web)}))
+      ex.stderr.should contain(%(E: Could not find commit f8f67cc67d6bd3479811825a49a16260a8c767a3 for shard "web" in the repository #{git_url(:web)}))
     end
   end
 
@@ -979,7 +979,7 @@ describe "install" do
     metadata = {dependencies: {noshardyml: {git: git_url(:noshardyml), tag: "v0.1.0"}}}
     with_shard(metadata) do
       ex = expect_raises(FailedCommand) { run "shards install --no-color" }
-      ex.stdout.should contain(%(E: No shard.yml was found for shard "noshardyml" at commit #{git_commits(:noshardyml)[1]}))
+      ex.stderr.should contain(%(E: No shard.yml was found for shard "noshardyml" at commit #{git_commits(:noshardyml)[1]}))
     end
   end
 
@@ -987,7 +987,7 @@ describe "install" do
     metadata = {dependencies: {invalidspec: {git: git_url(:invalidspec), tag: "v0.1.0"}}}
     with_shard(metadata) do
       ex = expect_raises(FailedCommand) { run "shards install --no-color" }
-      ex.stdout.should contain(%(E: Invalid shard.yml for shard "invalidspec" at commit #{git_commits(:invalidspec)[0]}: Expected SCALAR but was SEQUENCE_START at line 5, column 1))
+      ex.stderr.should contain(%(E: Invalid shard.yml for shard "invalidspec" at commit #{git_commits(:invalidspec)[0]}: Expected SCALAR but was SEQUENCE_START at line 5, column 1))
     end
   end
 
@@ -1024,7 +1024,7 @@ describe "install" do
     }}
     with_shard(metadata) do
       ex = expect_raises(FailedCommand) { run "shards install --no-color" }
-      ex.stdout.should contain("Error shard name (awesome) has ambiguous sources")
+      ex.stderr.should contain("Error shard name (awesome) has ambiguous sources")
     end
   end
 
@@ -1245,7 +1245,7 @@ describe "install" do
       ex = expect_raises(FailedCommand) do
         run "shards install --no-color", env: {"SHARDS_OVERRIDE" => "shard.missing.yml"}
       end
-      ex.stdout.should contain("Missing shard.missing.yml")
+      ex.stderr.should contain("Missing shard.missing.yml")
     end
   end
 
@@ -1282,7 +1282,7 @@ describe "install" do
     metadata = {dependencies: {web: "*"}}
     with_shard(metadata) do
       ex = expect_raises(FailedCommand) { run "shards install --no-color", env: {"PATH" => File.expand_path("../../bin", __DIR__), "SHARDS_CACHE_PATH" => ""} }
-      ex.stdout.should contain "Error missing git command line tool. Please install Git first!"
+      ex.stderr.should contain "Error missing git command line tool. Please install Git first!"
     end
   end
 end

@@ -1,17 +1,84 @@
 require "./command"
+require "json"
 
 module Shards
   module Commands
     class Outdated < Command
+      enum Format
+        Text
+        JSON
+
+        def self.parse(value : String) : Format
+          case value
+          when "text" then Text
+          when "json" then JSON
+          else             raise Error.new("Invalid format '#{value}': expected 'text' or 'json'")
+          end
+        end
+      end
+
+      record Entry, name : String, installed : String, available : String?, latest : String?
+
+      abstract class Formatter
+        abstract def format(entries : Array(Entry), up_to_date : Bool)
+        abstract def format_empty
+      end
+
+      class TextFormatter < Formatter
+        def format(entries, up_to_date)
+          if up_to_date
+            Log.info { "Dependencies are up to date!" }
+          else
+            Log.warn { "Outdated dependencies:" }
+            entries.each do |entry|
+              puts "  * #{entry.name} (installed: #{entry.installed}" +
+                   (entry.available ? ", available: #{entry.available}" : "") +
+                   (entry.latest ? ", latest: #{entry.latest}" : "") +
+                   ")"
+            end
+          end
+        end
+
+        def format_empty
+        end
+      end
+
+      class JSONFormatter < Formatter
+        def format(entries, up_to_date)
+          output = JSON.build do |json|
+            json.array do
+              entries.each do |entry|
+                json.object do
+                  json.field "name", entry.name
+                  json.field "installed", entry.installed
+                  json.field "available", entry.available if entry.available
+                  json.field "latest", entry.latest if entry.latest
+                end
+              end
+            end
+          end
+          puts output
+        end
+
+        def format_empty
+          format([] of Entry, true)
+        end
+      end
+
       @prereleases = false
+      @format : Format = Format::Text
 
-      @up_to_date = true
-      @output = IO::Memory.new
+      @entries = [] of Entry
 
-      def run(@prereleases = false)
+      def run(@prereleases = false, @format = Format::Text)
         check_symlink_privilege
 
-        return unless has_dependencies?
+        formatter = create_formatter
+
+        unless has_dependencies?
+          formatter.format_empty
+          return
+        end
 
         Log.info { "Resolving dependencies" }
 
@@ -21,12 +88,13 @@ module Shards
         packages = handle_resolver_errors { solver.solve }
         packages.each { |package| analyze(package) }
 
-        if @up_to_date
-          Log.info { "Dependencies are up to date!" }
-        else
-          @output.rewind
-          Log.warn { "Outdated dependencies:" }
-          puts @output.to_s
+        formatter.format(@entries, @entries.empty?)
+      end
+
+      private def create_formatter : Formatter
+        case @format
+        when Format::JSON then JSONFormatter.new
+        else                   TextFormatter.new
         end
       end
 
@@ -93,21 +161,13 @@ module Shards
           return if latest_release == installed
         end
 
-        @up_to_date = false
+        installed_reported = resolver.report_version(installed)
+        available_reported = installed == available_version ? nil : resolver.report_version(available_version)
+        latest_reported = if latest_release && Versions.compare(latest_release, available_version) < 0
+                            resolver.report_version(latest_release)
+                          end
 
-        @output << "  * " << package.name
-        @output << " (installed: " << resolver.report_version(installed)
-
-        unless installed == available_version
-          @output << ", available: " << resolver.report_version(available_version)
-        end
-
-        # also report latest version:
-        if latest_release && Versions.compare(latest_release, available_version) < 0
-          @output << ", latest: " << resolver.report_version(latest_release)
-        end
-
-        @output.puts ')'
+        @entries << Entry.new(package.name, installed_reported, available_reported, latest_reported)
       end
 
       # FIXME: duplicates Check#has_dependencies?
