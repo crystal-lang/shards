@@ -4,8 +4,8 @@ describe "lock" do
   it "fails when spec is missing" do
     Dir.cd(application_path) do
       ex = expect_raises(FailedCommand) { run "shards lock --no-color" }
-      ex.stdout.should contain("Missing #{Shards::SPEC_FILENAME}")
-      ex.stdout.should contain("Please run 'shards init'")
+      ex.stderr.should contain("Missing #{Shards::SPEC_FILENAME}")
+      ex.stderr.should contain("Please run 'shards init'")
     end
   end
 

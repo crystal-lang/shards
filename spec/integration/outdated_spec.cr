@@ -78,7 +78,7 @@ describe "outdated" do
 
     with_shard({dependencies: {awesome: {git: git_url(:forked_awesome)}}}) do
       ex = expect_raises(FailedCommand) { run "shards outdated --no-color" }
-      ex.stdout.should contain("Outdated shard.lock (awesome source changed)")
+      ex.stderr.should contain("Outdated shard.lock (awesome source changed)")
     end
   end
 
@@ -89,7 +89,7 @@ describe "outdated" do
 
     with_shard({dependencies: {awesome: "0.2.0"}}) do
       ex = expect_raises(FailedCommand) { run "shards outdated --no-color" }
-      ex.stdout.should contain("Outdated shard.lock (awesome requirements changed)")
+      ex.stderr.should contain("Outdated shard.lock (awesome requirements changed)")
     end
   end
 
@@ -104,7 +104,7 @@ describe "outdated" do
 
     with_shard(metadata, nil, override) do
       ex = expect_raises(FailedCommand) { run "shards outdated --no-color" }
-      ex.stdout.should contain("Outdated shard.lock (awesome requirements changed)")
+      ex.stderr.should contain("Outdated shard.lock (awesome requirements changed)")
     end
   end
 

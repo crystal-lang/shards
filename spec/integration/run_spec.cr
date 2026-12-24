@@ -24,7 +24,7 @@ describe "run" do
       ex = expect_raises(FailedCommand) do
         run "shards run --no-color"
       end
-      ex.stdout.should contain("Targets not defined in shard.yml")
+      ex.stderr.should contain("Targets not defined in shard.yml")
     end
   end
 
@@ -43,7 +43,7 @@ describe "run" do
       ex = expect_raises(FailedCommand) do
         run "shards run --no-color app alt"
       end
-      ex.stdout.should contain("Error please specify only one target. If you meant to pass arguments you may use 'shards run target -- args'")
+      ex.stderr.should contain("Error please specify only one target. If you meant to pass arguments you may use 'shards run target -- args'")
     end
   end
 
@@ -62,7 +62,7 @@ describe "run" do
       ex = expect_raises(FailedCommand) do
         run "shards run --no-color"
       end
-      ex.stdout.should contain("Error please specify the target with 'shards run target'")
+      ex.stderr.should contain("Error please specify the target with 'shards run target'")
     end
   end
 

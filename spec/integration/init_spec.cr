@@ -19,7 +19,7 @@ describe "init" do
     Dir.cd(application_path) do
       File.write(shard_path, "")
       ex = expect_raises(FailedCommand) { run "shards init --no-color" }
-      ex.stdout.should contain("#{Shards::SPEC_FILENAME} already exists")
+      ex.stderr.should contain("#{Shards::SPEC_FILENAME} already exists")
       File.read(shard_path).should be_empty
     end
   end

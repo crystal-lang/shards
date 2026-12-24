@@ -7,7 +7,7 @@ end
 
 Log.setup_from_env(
   default_sources: "shards.*",
-  backend: Log::IOBackend.new(formatter: Shards::FORMATTER)
+  backend: Log::IOBackend.new(io: STDERR, formatter: Shards::FORMATTER)
 )
 
 module Shards

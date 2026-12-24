@@ -53,7 +53,7 @@ describe "build" do
       ex = expect_raises(FailedCommand) do
         run "shards build --no-color app unknown check"
       end
-      ex.stdout.should contain("target unknown was not found")
+      ex.stderr.should contain("target unknown was not found")
       File.exists?(bin_path("app")).should be_true
       File.exists?(bin_path("check")).should be_false
     end
@@ -66,8 +66,8 @@ describe "build" do
       ex = expect_raises(FailedCommand) do
         run "shards build --no-color app"
       end
-      ex.stdout.should contain("target app failed to compile")
-      ex.stdout.should match(/unexpected token: "?.../)
+      ex.stderr.should contain("target app failed to compile")
+      ex.stderr.should match(/unexpected token: "?.../)
       File.exists?(bin_path("app")).should be_false
     end
   end
@@ -97,7 +97,7 @@ describe "build" do
       ex = expect_raises(FailedCommand) do
         run "shards build --no-color"
       end
-      ex.stdout.should contain("Targets not defined in shard.yml")
+      ex.stderr.should contain("Targets not defined in shard.yml")
       File.exists?(bin_path("")).should be_false
     end
   end
