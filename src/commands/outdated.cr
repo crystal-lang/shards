@@ -1,17 +1,25 @@
 require "./command"
+require "json"
 
 module Shards
   module Commands
     class Outdated < Command
+      record Entry, name : String, installed : String, available : String?, latest : String?
+
       @prereleases = false
+      @format : String?
 
       @up_to_date = true
       @output = IO::Memory.new
+      @entries = [] of Entry
 
-      def run(@prereleases = false)
+      def run(@prereleases = false, @format = nil)
         check_symlink_privilege
 
-        return unless has_dependencies?
+        unless has_dependencies?
+          print_json if json?
+          return
+        end
 
         Log.info { "Resolving dependencies" }
 
@@ -21,13 +29,39 @@ module Shards
         packages = handle_resolver_errors { solver.solve }
         packages.each { |package| analyze(package) }
 
-        if @up_to_date
+        if json?
+          print_json
+        elsif @up_to_date
           Log.info { "Dependencies are up to date!" }
         else
           @output.rewind
           Log.warn { "Outdated dependencies:" }
           puts @output.to_s
         end
+      end
+
+      private def json?
+        @format == "json"
+      end
+
+      private def print_json
+        output = JSON.build do |json|
+          json.object do
+            json.field "outdated" do
+              json.array do
+                @entries.each do |entry|
+                  json.object do
+                    json.field "name", entry.name
+                    json.field "installed", entry.installed
+                    json.field "available", entry.available if entry.available
+                    json.field "latest", entry.latest if entry.latest
+                  end
+                end
+              end
+            end
+          end
+        end
+        puts output
       end
 
       private def analyze(package)
@@ -95,17 +129,21 @@ module Shards
 
         @up_to_date = false
 
-        @output << "  * " << package.name
-        @output << " (installed: " << resolver.report_version(installed)
+        installed_reported = resolver.report_version(installed)
+        available_reported = installed == available_version ? nil : resolver.report_version(available_version)
+        latest_reported = if latest_release && Versions.compare(latest_release, available_version) < 0
+                            resolver.report_version(latest_release)
+                          end
 
-        unless installed == available_version
-          @output << ", available: " << resolver.report_version(available_version)
-        end
+        @entries << Entry.new(package.name, installed_reported, available_reported, latest_reported)
+
+        @output << "  * " << package.name
+        @output << " (installed: " << installed_reported
+
+        @output << ", available: " << available_reported if available_reported
 
         # also report latest version:
-        if latest_release && Versions.compare(latest_release, available_version) < 0
-          @output << ", latest: " << resolver.report_version(latest_release)
-        end
+        @output << ", latest: " << latest_reported if latest_reported
 
         @output.puts ')'
       end

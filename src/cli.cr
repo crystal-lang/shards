@@ -27,7 +27,7 @@ module Shards
           install                              - Install dependencies, creating or using the `shard.lock` file.
           list [--tree]                        - List installed dependencies.
           lock [--print] [--update] [<shards>...] - Lock dependencies in `shard.lock` but doesn't install them.
-          outdated [--pre]                     - List dependencies that are outdated.
+          outdated [--pre] [--format=json|--json] - List dependencies that are outdated.
           prune                                - Remove unused dependencies from `lib` folder.
           run [<target>] [<options>]           - Build and run specified target
           update [<shards>...]                 - Update dependencies and `shard.lock`.
@@ -106,7 +106,8 @@ module Shards
           when "outdated"
             Commands::Outdated.run(
               path,
-              prereleases: args.includes?("--pre")
+              prereleases: args.includes?("--pre"),
+              format: parse_outdated_format(args)
             )
           when "prune"
             Commands::Prune.run(path)
@@ -149,6 +150,28 @@ module Shards
       command: process_name,
       args: args[1..],
     )
+  end
+
+  def self.parse_outdated_format(args)
+    format_arg = args.find { |arg| arg.starts_with?("--format=") || arg == "--format" }
+    return "json" if !format_arg && args.includes?("--json")
+    return nil unless format_arg
+
+    value = if format_arg == "--format"
+              index = args.index("--format").not_nil!
+              following = args[index + 1]?
+              if following.nil? || following.starts_with?("-")
+                raise Error.new("Missing value for --format: expected 'json'")
+              end
+              following
+            else
+              format_arg.split("=", 2)[1]
+            end
+
+    if value != "json"
+      raise Error.new("Invalid format '#{value}': expected 'json'")
+    end
+    value
   end
 
   def self.parse_args(args)
